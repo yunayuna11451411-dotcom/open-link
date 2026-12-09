@@ -4,66 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>ブラウザで開く</title>
+<title>ブラウザで開いてください</title>
 <style>
   :root{
     --bg:#f6f7f9; --card:#ffffff; --text:#1f2633; --sub:#5b6575;
-    --main:#2f6fe0; --main-text:#ffffff; --line:#e2e6ec; --ok:#2e9b62;
+    --main:#2f6fe0; --main-soft:#e8f0fd; --line:#e2e6ec; --ok:#2e9b62;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
   body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400;line-height:1.8}
-  main{max-width:480px;margin:0 auto;padding:40px 16px 60px}
-  h1{font-size:22px;font-weight:600;margin:0 0 8px;line-height:1.5}
+  main{max-width:480px;margin:0 auto;padding:32px 16px 60px}
+  h1{font-size:24px;font-weight:600;margin:0 0 8px;line-height:1.5}
   p{margin:0;color:var(--sub);font-size:15px}
+  b{font-weight:600;color:var(--text)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 16px;margin-top:24px}
-  .btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:16px;font-size:17px;font-weight:600;font-family:inherit;cursor:pointer}
-  .btn.main{background:var(--main);color:var(--main-text)}
-  .btn.sub{background:var(--card);color:var(--main);border:1px solid var(--main);margin-top:12px}
-  ol{margin:12px 0 0;padding-left:24px;font-size:15px}
-  ol li{margin-top:8px}
-  .dots{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-weight:600}
-  b{font-weight:600}
+  .step{display:flex;gap:12px;align-items:flex-start}
+  .step + .step{margin-top:24px}
+  .num{flex:0 0 32px;height:32px;border-radius:16px;background:var(--main);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .step p{font-size:17px;color:var(--text)}
+  .dots{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-weight:600;background:var(--main-soft)}
+  .menu{display:inline-block;background:var(--main-soft);border-radius:8px;padding:0 8px;font-weight:600}
+  .step p.note{font-size:14px;margin-top:4px;color:var(--sub)}
+  .done:empty{display:none}
+  .nw{white-space:nowrap}
+  .link{margin-top:8px;font-size:14px;word-break:break-all;-webkit-user-select:all;user-select:all}
+  p{text-wrap:pretty;word-break:auto-phrase}
+  .btn{display:block;width:100%;text-align:center;border:1px solid var(--main);background:var(--card);color:var(--main);border-radius:12px;padding:16px;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
   .done{color:var(--ok);font-size:15px;margin-top:12px;min-height:24px}
-  .hide{display:none}
+  .arrow{position:fixed;bottom:8px;left:50%;margin-left:32px;width:40px;height:40px;border-radius:20px;background:var(--main);color:#fff;font-size:24px;line-height:40px;text-align:center;box-shadow:0 4px 12px rgba(31,38,51,.16);animation:poke 1.2s ease-in-out infinite;transition:opacity .2s}
+  .arrow.off{opacity:0;pointer-events:none}
+  @keyframes poke{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
 </style>
-</head>
-<body>
-<main>
-  <p id="wait">ブラウザで開いています…</p>
-  <div id="help" class="hide">
-  <h1>ブラウザで開いてください</h1>
-  <p>アプリの中ではページが表示されません。下のボタンから Safari（Androidは Chrome）で開くと見られます。</p>
-
-  <div class="card">
-    <a id="open" class="btn main" href="#">Safariで開く</a>
-    <button id="copy" class="btn sub" type="button">リンクをコピーする</button>
-    <div id="done" class="done"></div>
-  </div>
-
-  <div class="card">
-    <p><b>ボタンで開かないときは</b></p>
-    <ol>
-      <li>画面の右上（または右下）の <span class="dots">…</span> を押す</li>
-      <li id="step2">「ブラウザで開く」（Safariで開く）を押す</li>
-    </ol>
-  </div>
-  </div>
-</main>
 <script>
+// 本物のブラウザなら、画面を出す前にそのまま飛ばす
 (function(){
-  // 飛ばす先（ASPのリンク）。変えるときはここだけ直す
+  // 飛ばす先（ASPのリンク）。変えるときは、ここと本文の id="link" の文字を直す
   var TARGET = 'https://matching-affi.jp/r/1gvu2t86';
 
-  // 見た目の確認用：URLの最後に #preview を付けると、Xの中（iPhone）として表示し、自動では飛ばない
+  // 見た目の確認用：URLの最後に #preview を付けると、Xの中（iPhone）として表示し、飛ばない
   var preview = location.hash === '#preview';
   var ua = preview ? 'iPhone Twitter for iPhone' : (navigator.userAgent || '');
   var isAndroid = /Android/i.test(ua);
   var isIOS = /iPhone|iPad|iPod/i.test(ua);
   // アプリの中のブラウザの目印（X・Instagram・LINE・Facebook など）
   var appMark = /Twitter|\bX\/\d|Instagram|FBAN|FBAV|Line\//i.test(ua);
-  // 本物のブラウザだと確かなときだけ、そのまま飛ばす。分からないときは下のボタンの画面を出す
-  //   iPhone の Safari：「Version/」と「Safari/」が両方入る（アプリの中のブラウザには入らないことが多い）
+  // 本物のブラウザだと確かなときだけ、そのまま飛ばす。分からないときは案内の画面を出す
+  //   iPhone の Safari：「Version/」と「Safari/」が両方入る
   //   iPhone の Chrome・Firefox・Edge：CriOS・FxiOS・EdgiOS
   //   Android の Chrome：「Chrome/」が入り、アプリの中の目印「; wv)」と「Version/4.0」が無い
   var realBrowser = !appMark && (
@@ -71,29 +57,60 @@
     : isAndroid ? (/Chrome\//.test(ua) && !/; wv\)|Version\/4\.0/.test(ua))
     : true  // パソコンなど
   );
-  if (realBrowser) { location.replace(TARGET); return; }
+  window.__cushion = {TARGET:TARGET, preview:preview, isAndroid:isAndroid};
+  if (realBrowser) { location.replace(TARGET); }
+})();
+</script>
+</head>
+<body>
+<div class="arrow" aria-hidden="true">↓</div>
+<main>
+  <h1><span class="nw">ブラウザで</span><span class="nw">開いてください</span></h1>
+  <p>アプリの中では、<span class="nw">うまく開かない</span><span class="nw">ことがあります。</span><br>次の2つを押すと<span class="nw">見られます。</span></p>
 
-  var open = document.getElementById('open');
-  var outside;
+  <div class="card">
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <p>画面の下の <span class="nw"><span class="dots">⋮</span> を押す</span></p>
+        <p class="note">アドレスの横にあります</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <p id="step2"><span class="menu">ブラウザで開く</span> を押す</p>
+        <p class="note" id="step2note">「Safariで開く」でもOK</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p><b>うまくいかないときは</b></p>
+    <p style="margin-top:8px"><span class="nw">リンクをコピーして、</span>ブラウザの<span class="nw">アドレスの欄に</span><span class="nw">貼りつけてください。</span></p>
+    <p class="link" id="link">https://matching-affi.jp/r/1gvu2t86</p>
+    <div style="margin-top:16px">
+      <button id="copy" class="btn" type="button">リンクをコピーする</button>
+      <div id="done" class="done"></div>
+    </div>
+  </div>
+</main>
+<script>
+(function(){
+  var c = window.__cushion, TARGET = c.TARGET, isAndroid = c.isAndroid;
+
+  document.getElementById('link').textContent = TARGET;
+  // 下に送ったら矢印を消す（文字に重ならないように）
+  var arrow = document.querySelector('.arrow');
+  var onScroll = function(){ arrow.className = window.scrollY > 16 ? 'arrow off' : 'arrow'; };
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
   if (isAndroid) {
-    outside = 'intent://' + TARGET.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(TARGET) + ';end';
-    open.textContent = 'Chromeで開く';
-    document.getElementById('step2').textContent = '「ブラウザで開く」（Chromeで開く）を押す';
-  } else if (isIOS) {
-    outside = 'x-safari-' + TARGET;  // iPhone の「Safariで開く」の書き方
-  } else {
-    outside = TARGET;
+    document.getElementById('step2note').textContent = '「Chromeで開く」でもOK';
   }
-  open.href = outside;
-
-  // 開いたらすぐ自動でブラウザへ飛ばす。1.5秒たってもこの画面にいたら（飛べなかったら）、ボタンと案内を出す
-  var showHelp = function(){ document.getElementById('wait').className = 'hide'; document.getElementById('help').className = ''; };
-  if (preview) { showHelp(); }
-  else { location.href = outside; setTimeout(showHelp, 1500); }
 
   document.getElementById('copy').addEventListener('click', function(){
     var done = document.getElementById('done');
-    var ok = function(){ done.textContent = 'コピーしました。Safari（Chrome）のアドレスの欄に貼りつけて開いてください'; };
+    var ok = function(){ done.textContent = 'コピーしました'; };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(TARGET).then(ok, function(){ prompt('このリンクをコピーしてください', TARGET); });
     } else { prompt('このリンクをコピーしてください', TARGET); }
